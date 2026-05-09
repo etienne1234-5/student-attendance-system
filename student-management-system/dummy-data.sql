@@ -1,0 +1,22 @@
+-- 20 realistic dummy records
+INSERT INTO students (name, email, age, course) VALUES
+('John Doe', 'john.doe@university.edu', 21, 'Computer Science'),
+('Jane Smith', 'jane.smith@college.edu', 19, 'Business'),
+('Mike Johnson', 'mike.j@tech.edu', 23, 'Graphic Design'),
+('Emily Davis', 'emily.davis@artschool.edu', 20, 'Psychology'),
+('Chris Wilson', 'chris.wilson@uni.edu', 25, 'Engineering'),
+('Sarah Brown', 'sarah.brown@business.edu', 22, 'Marketing'),
+('David Lee', 'david.lee@cs.edu', 18, 'Computer Science'),
+('Lisa Garcia', 'lisa.garcia@design.edu', 24, 'Graphic Design'),
+('Robert Martinez', 'robert.m@eng.edu', 26, 'Engineering'),
+('Anna Taylor', 'anna.taylor@psych.edu', 19, 'Psychology'),
+('James Anderson', 'james.anderson@business.edu', 21, 'Business'),
+('Maria Hernandez', 'maria.h@uni.edu', 20, 'Marketing'),
+('Daniel White', 'daniel.white@tech.edu', 23, 'Computer Science'),
+('Sofia Martin', 'sofia.martin@college.edu', 22, 'Graphic Design'),
+('Kevin Thompson', 'kevin.thompson@eng.edu', 25, 'Engineering'),
+('Olivia Garcia', 'olivia.garcia@psych.edu', 18, 'Psychology'),
+('Noah Rodriguez', 'noah.rodriguez@business.edu', 24, 'Business'),
+('Ava Lewis', 'ava.lewis@design.edu', 19, 'Marketing'),
+('Liam Walker', 'liam.walker@cs.edu', 27, 'Computer Science'),
+('Isabella Hall', 'isabella.hall@artschool.edu', 20, 'Graphic Design');

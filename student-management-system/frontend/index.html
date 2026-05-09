@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {}
+            }
+        }
+    </script>
+
+
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-900 dark:to-slate-800 min-h-screen p-8 transition-colors duration-300">
+
+
+    <div class="min-h-screen flex flex-col">
+        <div class="container max-w-7xl mx-auto px-6 py-8 flex-grow">
+
+
+
+        <!-- Theme Toggle Top Right -->
+        <div class="flex justify-end mb-8 p-4">
+            <button id="themeToggle" class="p-3 bg-gray-200 dark:bg-slate-700 rounded-full hover:bg-gray-300 dark:hover:bg-slate-600 transition-all duration-200 shadow-lg" onclick="toggleTheme()">
+                <span class="dark:hidden">🌙 Dark</span>
+                <span class="hidden dark:inline">☀️ Light</span>
+            </button>
+        </div>
+
+        <h1 class="text-4xl font-bold text-center mb-8 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">Student Dashboard</h1>
+
+        
+        <!-- Add Form -->
+        <div class="bg-white p-8 rounded-3xl shadow-2xl mb-8">
+            <h2 class="text-2xl font-bold mb-6">➕ Add Student</h2>
+            <form id="form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <input id="name" placeholder="Name" class="p-4 border rounded-xl" required>
+                <input id="email" type="email" placeholder="Email" class="p-4 border rounded-xl" required>
+                <input id="age" type="number" placeholder="Age" class="p-4 border rounded-xl" required>
+                <input id="course" placeholder="Course" class="p-4 border rounded-xl md:col-span-2" required>
+                <button type="submit" class="md:col-span-2 bg-blue-600 text-white p-4 rounded-xl font-bold hover:bg-blue-700">Add Student</button>
+            </form>
+        </div>
+        
+        <!-- Table -->
+        <div class="bg-white p-8 rounded-3xl shadow-2xl">
+            <div class="flex justify-between mb-6">
+                <h2 class="text-2xl font-bold">📚 Students</h2>
+                <span id="count" class="bg-blue-100 px-4 py-2 rounded-xl">0 Students</span>
+            </div>
+            <div id="noData" class="text-center py-12 hidden">
+                <p class="text-4xl mb-4">👨‍🎓</p>
+                <p>No students. Add some!</p>
+            </div>
+            <table id="table" class="w-full hidden">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="p-4 text-left rounded-l-xl">Name</th>
+                        <th class="p-4 text-left">Email</th>
+                        <th class="p-4 text-left">Age</th>
+                        <th class="p-4 text-left">Course</th>
+                        <th class="p-4 text-left rounded-r-xl">Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 right-8 bg-green-500 text-white p-6 rounded-xl shadow-2xl hidden animate-slide-in">✅ Success!</div>
+
+    <script>
+        
+const API = '/api/students';
+
+        let students = [];
+
+        document.getElementById('form').onsubmit = async e => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                age: +document.getElementById('age').value,
+                course: document.getElementById('course').value
+            };
+
+            const response = await fetch(API, {method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+            if (!response.ok) {
+                const error = await response.json();
+                showToast(error.error || 'Add failed', true);
+                return;
+            }
+            document.getElementById('form').reset();
+            loadStudents();
+            showToast('Student added!');
+
+        };
+
+
+        async function loadStudents() {
+            try {
+                const res = await fetch(API);
+                if (!res.ok) throw new Error('Load failed');
+                students = await res.json();
+                render();
+            } catch {
+                students = [];
+                render();
+            }
+        }
+
+
+
+        let editingId = null;
+
+        function render() {
+            const tbody = document.querySelector('#table tbody');
+            const table = document.getElementById('table');
+            const noData = document.getElementById('noData');
+            const count = document.getElementById('count');
+
+            if (!students.length) {
+                table.classList.add('hidden');
+                noData.classList.remove('hidden');
+            } else {
+                noData.classList.add('hidden');
+                table.classList.remove('hidden');
+                tbody.innerHTML = students.map(s => `
+                    <tr class="hover:bg-gray-50 border-b">
+                        <td class="p-4 font-medium">${s.name}</td>
+                        <td class="p-4">${s.email}</td>
+                        <td class="p-4">${s.age}</td>
+                        <td class="p-4"><span class="bg-blue-100 px-3 py-1 rounded-full text-sm">${s.course}</span></td>
+                        <td class="p-4">
+                          <button onclick="editStudent(${s.id})" class="bg-blue-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-blue-600 mr-2">Edit</button>
+                          <button onclick="deleteStudent(${s.id})" class="bg-red-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-red-600">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            count.textContent = `${students.length} student${students.length === 1 ? '' : 's'}`;
+        }
+
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+            
+            editingId = id;
+            document.getElementById('name').value = student.name;
+            document.getElementById('email').value = student.email;
+            document.getElementById('age').value = student.age;
+            document.getElementById('course').value = student.course;
+            
+            document.querySelector('#form button').textContent = 'Update Student';
+            document.getElementById('form').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('form').onsubmit = async e => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                age: +document.getElementById('age').value,
+                course: document.getElementById('course').value
+            };
+            
+            let url = API;
+            let method = 'POST';
+            if (editingId) {
+                url += `/${editingId}`;
+                method = 'PUT';
+            }
+            
+            const response = await fetch(url, {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+            if (!response.ok) {
+                const error = await response.json();
+                showToast(error.error || 'Operation failed', true);
+                return;
+            }
+            
+            document.getElementById('form').reset();
+            document.querySelector('#form button').textContent = 'Add Student';
+            editingId = null;
+            loadStudents();
+            showToast(editingId ? 'Updated!' : 'Added!');
+        };
+
+
+
+        async function deleteStudent(id) {
+            if (confirm('Delete?')) {
+                const response = await fetch(`${API}/${id}`, {method: 'DELETE'});
+                if (!response.ok) {
+                    const error = await response.json();
+                    showToast(error.error || 'Delete failed', true);
+                    return;
+                }
+                loadStudents();
+                showToast('Deleted!');
+            }
+        }
+
+
+
+        function showToast(msg, error = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `fixed top-20 right-8 p-6 rounded-xl shadow-2xl ${error ? 'bg-red-500' : 'bg-green-500'} text-white animate-slide-in`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+
+        // Load saved theme
+        if (localStorage.theme === 'dark' || (!localStorage.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        loadStudents();
+        
+        </script>
+
+    <style>
+        @keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .animate-slide-in { animation: slide-in .3s ease-out; }
+    </style>
+</body>
+</html>
